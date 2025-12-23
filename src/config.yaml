@@ -1,0 +1,13 @@
+static_targets:
+  airflow:
+    - airflow-vtz.dns-shop.ru
+    - airflow-vtz-dev.dns-shop.ru
+    - airflow-vtz-cdc.dns-shop.ru
+    - airflow-fspb.dns-shop.ru
+    - airflow-fspb-dev.dns-shop.ru
+  metabase:
+    - metabase-dev.dns-shop.ru
+  superset:
+    - superset-dev.dns-shop.ru
+
+cluster: adm-sph-dev
