@@ -103,7 +103,7 @@ func (a AirflowCollector) GetMetadata(airflowTargets []targets.Target) []types.C
 		err := json.Unmarshal(jsonVersion, &airflowVersion)
 		if err != nil {
 			slog.Error(fmt.Sprintf("Error parsing Airflow version response: %v", err))
-			return []types.CommonPassport{}
+			continue
 		}
 
 		passport := types.CommonPassport{
