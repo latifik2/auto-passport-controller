@@ -1,0 +1,36 @@
+stages:
+  - build
+  - deploy
+default:
+  tags:
+    - shell-runner
+
+before_script:
+  - type trdl && . $(trdl use werf 2 stable)
+  - type werf && source $(werf ci-env gitlab --as-file)
+
+Build and Publish:
+  stage: build
+  script:
+    - werf build
+
+Deploy to adm-sph-dm K8s:
+  stage: deploy
+  variables:
+    WERF_ENV: prod
+    WERF_KUBE_CONTEXT: adm-sph-dm
+  script:
+    - werf converge -Z
+  rules:
+    - if: $CI_COMMIT_BRANCH  == "main"
+
+
+Deploy to adm-sph-dev K8s:
+  stage: deploy
+  variables:
+    WERF_ENV: dev
+    WERF_KUBE_CONTEXT: adm-sph-dev
+  script:
+    - werf converge -Z
+  rules:
+    - if: $CI_COMMIT_BRANCH  == "dev"
