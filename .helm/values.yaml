@@ -5,15 +5,17 @@
 replicaCount: 1
 
 image:
-  repository: latifik2/auto-passport
+  repository: dwh-docker.dns-shop.ru/data-management/devops/auto-passport/auto-passport-controller
   pullPolicy: IfNotPresent
   # Overrides the image tag whose default is the chart appVersion.
-  tag: v0.0.10
+  tag: ""
 
-imagePullSecrets: []
+imagePullSecrets:
+  - name: deploytoken
 nameOverride: ""
 fullnameOverride: ""
 
+# ServiceAccount нужен для связывания его с правами на поиск всех NameSpace и Ingress внутри них
 serviceAccount:
   # Specifies whether a service account should be created
   create: true
@@ -24,6 +26,7 @@ serviceAccount:
   # The name of the service account to use.
   # If not set and create is true, a name is generated using the fullname template
   name: ""
+
 
 podAnnotations: {}
 podLabels: {}

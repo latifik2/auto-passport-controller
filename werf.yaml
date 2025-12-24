@@ -1,0 +1,6 @@
+configVersion: 1
+project: auto-passport-controller
+---
+image: controller
+context: .
+dockerfile: Dockerfile

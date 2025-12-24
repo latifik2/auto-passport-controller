@@ -9,10 +9,7 @@ data:
     static_targets:
       airflow:
         - airflow-vtz.dns-shop.ru
-        - airflow-tpz-dev.dns-shop.ru
-      metabase:
-        - metabase-dev.dns-shop.ru
-      superset:
-        - superset-dev.dns-shop.ru
-    cluster: airflow-sph-dev
-    api_endpoint: http://10.10.243.53:8080
+      metabase: []
+      superset: []
+    cluster: adm-sph-dm
+    api_endpoint: https://auto-passport.dns-shop.ru
