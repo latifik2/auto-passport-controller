@@ -4,7 +4,7 @@ metadata:
   name: view-all-namespaces
 rules:
   - apiGroups: [""]
-    resources: ["pods", "services", "configmaps", "secrets", "namespaces"]
+    resources: ["pods", "services", "configmaps", "namespaces"]
     verbs: ["get", "list", "watch"]
   - apiGroups: ["apps"]
     resources: ["deployments", "statefulsets", "daemonsets", "replicasets"]
