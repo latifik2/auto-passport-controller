@@ -5,8 +5,6 @@ import (
 	"auto-passport/utils"
 	"encoding/base64"
 	"encoding/json"
-	"fmt"
-	"log/slog"
 
 	"github.com/latifik2/auto-passport-controller/types"
 	"k8s.io/client-go/kubernetes"
@@ -23,30 +21,14 @@ type AirflowVersion struct {
 }
 
 func (a AirflowCollector) GetStaticTargets() []targets.StaticTarget {
-	var staticTargets []targets.StaticTarget
-	hosts := a.Config.StaticTargets.Airflow
-
-	if hosts == nil {
-		slog.Error("Unsupported conifg section Airflow")
-		return []targets.StaticTarget{}
-	}
-
-	if len(hosts) == 0 {
-		slog.Info("No static targets found for Airflow in config")
-		return []targets.StaticTarget{}
-	}
-
-	for _, host := range hosts {
-		staticTargets = append(staticTargets, targets.StaticTarget{Host: host})
-	}
-	return staticTargets
+	return BuildStaticTargets(a.Config.StaticTargets.Airflow, "airflow")
 }
 
 func (a AirflowCollector) GetDynamicTargets() []targets.DynamicTarget {
 
 	pattern := ".*airflow.*"
 
-	return GetK8sTargets(a, pattern, a.Config)
+	return GetK8sTargets(a.K8sClientSet, pattern, a.Config)
 
 }
 
@@ -61,63 +43,27 @@ func (a AirflowCollector) GetMetadata(airflowTargets []targets.Target) []types.C
 	creds := username + ":" + password
 	b64Creds := base64.StdEncoding.EncodeToString([]byte(creds))
 
-	var jsonVersion []byte
-	var errJson error
+	fetcher := func(host string) (string, error) {
+		var airflowVersion AirflowVersion // Структура специфична для Airflow
 
-	var airflowVersion AirflowVersion
-
-	var passports []types.CommonPassport
-	var infrastructure types.Infrastructure
-
-	var host string
-
-	for _, afTarget := range airflowTargets {
-		switch t := afTarget.(type) {
-		case targets.StaticTarget:
-			host = t.Host
-			infrastructure = types.Infrastructure{
-				InfrastructureType: "VM",
-				Host:               host,
-			}
-		case targets.DynamicTarget:
-			host = t.Host
-			infrastructure = types.Infrastructure{
-				InfrastructureType: "K8s",
-				Cluster:            t.Cluster,
-				Namespace:          t.Namespace,
-				Host:               host,
-			}
-		}
-
-		jsonVersion, errJson = utils.MakeServiceApiCall(host, v1Url, b64Creds, "http")
-		if errJson != nil {
-			slog.Error(fmt.Sprintf("Error calling Airflow v1 API: %v. Falling back to Airflow v2 API", errJson))
-
-			jsonVersion, errJson = utils.MakeServiceApiCall(host, v2Url, b64Creds, "http")
-			if errJson != nil {
-				slog.Error(fmt.Sprintf("Error calling Airflow v2 API: %v", errJson))
-				return []types.CommonPassport{}
-			}
-		}
-
-		err := json.Unmarshal(jsonVersion, &airflowVersion)
+		// Попытка 1: API v1
+		jsonResp, err := utils.MakeServiceApiCall(host, v1Url, b64Creds, "http")
 		if err != nil {
-			slog.Error(fmt.Sprintf("Error parsing Airflow version response: %v", err))
-			continue
+			// Попытка 2: Fallback на API v2
+			jsonResp, err = utils.MakeServiceApiCall(host, v2Url, b64Creds, "http")
+			if err != nil {
+				return "", err // Возвращаем ошибку наверх в Generic функцию
+			}
 		}
 
-		passport := types.CommonPassport{
-			ServiceType:    "Airflow",
-			Infrastructure: infrastructure,
-			Version:        airflowVersion.Version,
-			Severity:       "critical",
+		// Парсинг (специфичен для Airflow)
+		if err := json.Unmarshal(jsonResp, &airflowVersion); err != nil {
+			return "", err
 		}
-		passports = append(passports, passport)
+
+		return airflowVersion.Version, nil
 	}
 
-	return passports
-}
-
-func (a AirflowCollector) GetK8sClientSet() *kubernetes.Clientset {
-	return a.K8sClientSet
+	// Вызов универсального метода
+	return CollectMetadataGeneric(airflowTargets, "Airflow", "critical", fetcher)
 }

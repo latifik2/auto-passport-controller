@@ -30,10 +30,9 @@ func GetK8sClientSet() *kubernetes.Clientset {
 	return clientset
 }
 
-func GetK8sTargets(ac AbstractCollector, pattern string, config *utils.Config) []targets.DynamicTarget {
+func GetK8sTargets(clientset *kubernetes.Clientset, pattern string, config *utils.Config) []targets.DynamicTarget {
 
 	var dynamicTargets []targets.DynamicTarget
-	clientset := ac.GetK8sClientSet()
 
 	if clientset == nil {
 		slog.Error("K8s clientset is nill. Kubernetes service discovery won`t work")
